@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
-import type { Sequence, AlignmentResult, GCContent, PhyloNode } from '../types';
+import type { Sequence, AlignmentResult, GCContent, PhyloTreeResult, ScoringConfig } from '../types';
 import {
   needlemanWunsch,
   smithWaterman,
@@ -10,12 +10,26 @@ import {
   MOCK_SEQUENCES
 } from '../utils/alignment';
 
+export const DEFAULT_SCORING_NW: ScoringConfig = {
+  match: 1,
+  mismatch: -1,
+  gap: -2
+};
+
+export const DEFAULT_SCORING_SW: ScoringConfig = {
+  match: 2,
+  mismatch: -1,
+  gap: -2
+};
+
 export const useSequenceStore = defineStore('sequence', () => {
   const sequences = ref<Sequence[]>([]);
   const alignmentResult = ref<AlignmentResult | null>(null);
   const currentAlgorithm = ref<'nw' | 'sw'>('nw');
+  const scoringNw = ref<ScoringConfig>({ ...DEFAULT_SCORING_NW });
+  const scoringSw = ref<ScoringConfig>({ ...DEFAULT_SCORING_SW });
   const gcData = ref<GCContent[]>([]);
-  const phyloTree = ref<PhyloNode | null>(null);
+  const phyloTreeResult = ref<PhyloTreeResult | null>(null);
   const selectedSeq1 = ref<string>('');
   const selectedSeq2 = ref<string>('');
 
@@ -25,6 +39,14 @@ export const useSequenceStore = defineStore('sequence', () => {
 
   const alignmentScore = computed(() => {
     return alignmentResult.value ? alignmentResult.value.score : 0;
+  });
+
+  const currentScoring = computed(() => {
+    return currentAlgorithm.value === 'nw' ? scoringNw.value : scoringSw.value;
+  });
+
+  const phyloTree = computed(() => {
+    return phyloTreeResult.value ? phyloTreeResult.value.tree : null;
   });
 
   function addSequence(id: string, name: string, data: string) {
@@ -40,6 +62,22 @@ export const useSequenceStore = defineStore('sequence', () => {
     sequences.value = sequences.value.filter(s => s.id !== id);
   }
 
+  function setScoring(algorithm: 'nw' | 'sw', config: Partial<ScoringConfig>) {
+    if (algorithm === 'nw') {
+      scoringNw.value = { ...scoringNw.value, ...config };
+    } else {
+      scoringSw.value = { ...scoringSw.value, ...config };
+    }
+  }
+
+  function resetScoring(algorithm: 'nw' | 'sw') {
+    if (algorithm === 'nw') {
+      scoringNw.value = { ...DEFAULT_SCORING_NW };
+    } else {
+      scoringSw.value = { ...DEFAULT_SCORING_SW };
+    }
+  }
+
   function runAlignment(seq1Id: string, seq2Id: string, algorithm: 'nw' | 'sw') {
     const s1 = sequences.value.find(s => s.id === seq1Id);
     const s2 = sequences.value.find(s => s.id === seq2Id);
@@ -47,11 +85,12 @@ export const useSequenceStore = defineStore('sequence', () => {
     if (!s1 || !s2) return;
 
     currentAlgorithm.value = algorithm;
+    const scoring = algorithm === 'nw' ? scoringNw.value : scoringSw.value;
 
     if (algorithm === 'nw') {
-      alignmentResult.value = needlemanWunsch(s1.data, s2.data);
+      alignmentResult.value = needlemanWunsch(s1.data, s2.data, scoring.match, scoring.mismatch, scoring.gap);
     } else {
-      alignmentResult.value = smithWaterman(s1.data, s2.data);
+      alignmentResult.value = smithWaterman(s1.data, s2.data, scoring.match, scoring.mismatch, scoring.gap);
     }
   }
 
@@ -68,9 +107,15 @@ export const useSequenceStore = defineStore('sequence', () => {
     if (sequences.value.length < 2) return;
 
     const seqData = sequences.value.map(s => ({ name: s.name, data: s.data }));
-    const distMatrix = calculateDistanceMatrix(seqData);
+    const scoring = scoringNw.value;
+    const distMatrix = calculateDistanceMatrix(seqData, scoring);
     const names = sequences.value.map(s => s.name);
-    phyloTree.value = buildNJTree(distMatrix, names);
+    const tree = buildNJTree(distMatrix, names);
+    phyloTreeResult.value = {
+      tree,
+      algorithm: 'Neighbor-Joining',
+      scoring: { ...scoring }
+    };
   }
 
   function analyzeGC(seqId: string, windowSize: number) {
@@ -83,14 +128,20 @@ export const useSequenceStore = defineStore('sequence', () => {
     sequences,
     alignmentResult,
     currentAlgorithm,
+    scoringNw,
+    scoringSw,
+    currentScoring,
     gcData,
     phyloTree,
+    phyloTreeResult,
     selectedSeq1,
     selectedSeq2,
     alignmentIdentity,
     alignmentScore,
     addSequence,
     removeSequence,
+    setScoring,
+    resetScoring,
     runAlignment,
     loadMockSequences,
     buildTree,

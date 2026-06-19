@@ -97,11 +97,30 @@ watch(() => props.result, () => {
   <div class="bg-gray-900 rounded-lg overflow-hidden">
     <div v-if="result" class="space-y-3">
       <!-- Stats -->
-      <div class="flex items-center gap-4 px-4 py-2 bg-gray-800 text-sm">
+      <div class="flex items-center gap-4 px-4 py-2 bg-gray-800 text-sm flex-wrap">
         <span class="text-gray-400">算法: <span class="text-cyan-400">{{ result.algorithm }}</span></span>
         <span class="text-gray-400">得分: <span class="text-yellow-400 font-bold">{{ result.score }}</span></span>
         <span class="text-gray-400">一致性: <span class="text-green-400 font-bold">{{ result.identity }}%</span></span>
         <span class="text-gray-400">缺口: <span class="text-red-400">{{ result.gaps }}</span></span>
+        <span class="text-gray-500">|</span>
+        <span class="text-gray-400 text-xs">
+          规则:
+          <span class="text-green-400">匹配 +{{ result.scoring.match }}</span>
+          <span class="text-gray-500">/</span>
+          <span class="text-red-400">错配 {{ result.scoring.mismatch }}</span>
+          <span class="text-gray-500">/</span>
+          <span class="text-yellow-400">缺口 {{ result.scoring.gap }}</span>
+        </span>
+      </div>
+
+      <!-- Result Description -->
+      <div class="px-4 py-2 bg-gray-850 border-t border-gray-700 text-xs text-gray-400" style="background-color: #1a2234;">
+        <p>
+          <strong class="text-gray-300">结果说明：</strong>
+          总得分 = 匹配数 × {{ result.scoring.match }} + 错配数 × {{ result.scoring.mismatch }} + 缺口数 × {{ result.scoring.gap }}。
+          一致性 = 匹配碱基数 / 比对总长度 × 100%。
+          当前规则下，{{ result.identity >= 80 ? '序列相似性较高' : result.identity >= 50 ? '序列存在一定相似性' : '序列相似性较低' }}。
+        </p>
       </div>
 
       <!-- Legend -->

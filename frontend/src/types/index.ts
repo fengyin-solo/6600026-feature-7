@@ -1,19 +1,26 @@
+export interface ScoringConfig {
+  match: number;
+  mismatch: number;
+  gap: number;
+}
+
 export interface Sequence {
   id: string;
   name: string;
-  data: string;  // ACGT nucleotides
+  data: string;
   length: number;
 }
 
 export interface AlignmentResult {
   seq1: string;
   seq2: string;
-  aligned1: string;  // with gaps '-'
+  aligned1: string;
   aligned2: string;
   score: number;
-  identity: number;  // percentage
+  identity: number;
   gaps: number;
   algorithm: string;
+  scoring: ScoringConfig;
 }
 
 export interface PhyloNode {
@@ -22,6 +29,12 @@ export interface PhyloNode {
   children: PhyloNode[];
   x?: number;
   y?: number;
+}
+
+export interface PhyloTreeResult {
+  tree: PhyloNode;
+  algorithm: string;
+  scoring: ScoringConfig;
 }
 
 export interface GCContent {

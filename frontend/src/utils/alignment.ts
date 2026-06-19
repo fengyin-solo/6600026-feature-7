@@ -1,4 +1,4 @@
-import type { AlignmentResult, GCContent, PhyloNode } from '../types';
+import type { AlignmentResult, GCContent, PhyloNode, ScoringConfig } from '../types';
 
 /**
  * Needleman-Wunsch global alignment algorithm
@@ -65,7 +65,8 @@ export function needlemanWunsch(
     score: finalScore,
     identity: Math.round(identity * 100) / 100,
     gaps,
-    algorithm: 'Needleman-Wunsch (全局比对)'
+    algorithm: 'Needleman-Wunsch (全局比对)',
+    scoring: { match, mismatch, gap }
   };
 }
 
@@ -138,7 +139,8 @@ export function smithWaterman(
     score: maxScore,
     identity: Math.round(identity * 100) / 100,
     gaps,
-    algorithm: 'Smith-Waterman (局部比对)'
+    algorithm: 'Smith-Waterman (局部比对)',
+    scoring: { match, mismatch, gap }
   };
 }
 
@@ -168,14 +170,22 @@ export function calculateGCContent(seq: string, windowSize = 50): GCContent[] {
 /**
  * Calculate pairwise distance matrix from sequences
  */
-export function calculateDistanceMatrix(sequences: { name: string; data: string }[]): number[][] {
+export function calculateDistanceMatrix(
+  sequences: { name: string; data: string }[],
+  scoring: ScoringConfig = { match: 1, mismatch: -1, gap: -2 }
+): number[][] {
   const n = sequences.length;
   const matrix: number[][] = Array.from({ length: n }, () => new Array(n).fill(0));
 
   for (let i = 0; i < n; i++) {
     for (let j = i + 1; j < n; j++) {
-      const result = needlemanWunsch(sequences[i].data, sequences[j].data);
-      // Distance = 1 - (identity / 100)
+      const result = needlemanWunsch(
+        sequences[i].data,
+        sequences[j].data,
+        scoring.match,
+        scoring.mismatch,
+        scoring.gap
+      );
       const distance = 1 - result.identity / 100;
       matrix[i][j] = distance;
       matrix[j][i] = distance;

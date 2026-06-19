@@ -199,6 +199,63 @@ function handleLoadMock() {
               </button>
             </div>
 
+            <!-- Scoring Configuration -->
+            <div class="border border-gray-700 rounded-lg p-3 bg-gray-900/50">
+              <div class="flex items-center justify-between mb-2">
+                <label class="text-xs font-medium text-gray-300">得分规则调节</label>
+                <button
+                  @click="store.resetScoring(store.currentAlgorithm)"
+                  class="text-xs text-cyan-400 hover:text-cyan-300 transition-colors"
+                >
+                  重置默认
+                </button>
+              </div>
+              <div class="grid grid-cols-3 gap-4">
+                <div>
+                  <label class="block text-xs text-gray-400 mb-1">
+                    匹配: <span class="text-green-400 font-mono">{{ store.currentScoring.match }}</span>
+                  </label>
+                  <input
+                    type="range"
+                    :value="store.currentScoring.match"
+                    @input="store.setScoring(store.currentAlgorithm, { match: Number(($event.target as HTMLInputElement).value) })"
+                    min="0"
+                    max="10"
+                    step="1"
+                    class="w-full accent-green-500"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs text-gray-400 mb-1">
+                    错配: <span class="text-red-400 font-mono">{{ store.currentScoring.mismatch }}</span>
+                  </label>
+                  <input
+                    type="range"
+                    :value="store.currentScoring.mismatch"
+                    @input="store.setScoring(store.currentAlgorithm, { mismatch: Number(($event.target as HTMLInputElement).value) })"
+                    min="-10"
+                    max="0"
+                    step="1"
+                    class="w-full accent-red-500"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs text-gray-400 mb-1">
+                    缺口: <span class="text-yellow-400 font-mono">{{ store.currentScoring.gap }}</span>
+                  </label>
+                  <input
+                    type="range"
+                    :value="store.currentScoring.gap"
+                    @input="store.setScoring(store.currentAlgorithm, { gap: Number(($event.target as HTMLInputElement).value) })"
+                    min="-10"
+                    max="0"
+                    step="1"
+                    class="w-full accent-yellow-500"
+                  />
+                </div>
+              </div>
+            </div>
+
             <!-- Alignment Result -->
             <AlignmentView :result="store.alignmentResult" />
           </div>
@@ -263,7 +320,7 @@ function handleLoadMock() {
           </button>
         </div>
         <div class="p-4">
-          <PhyloTree :tree="store.phyloTree" />
+          <PhyloTree :result="store.phyloTreeResult" />
         </div>
       </section>
     </div>

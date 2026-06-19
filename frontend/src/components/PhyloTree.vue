@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { ref, onMounted, watch, nextTick } from 'vue';
-import type { PhyloNode } from '../types';
+import { ref, onMounted, watch, nextTick, computed } from 'vue';
+import type { PhyloNode, PhyloTreeResult } from '../types';
 
 const props = defineProps<{
-  tree: PhyloNode | null;
+  result: PhyloTreeResult | null;
 }>();
+
+const tree = computed(() => props.result ? props.result.tree : null);
 
 const canvasRef = ref<HTMLCanvasElement | null>(null);
 
@@ -137,7 +139,16 @@ watch(() => props.tree, () => {
   <div class="bg-gray-900 rounded-lg overflow-hidden">
     <div class="px-4 py-2 bg-gray-800 border-b border-gray-700 flex items-center justify-between">
       <h3 class="text-sm font-semibold text-gray-300">系统发育树</h3>
-      <span class="text-xs text-gray-500">Neighbor-Joining 法</span>
+      <span v-if="result" class="text-xs text-gray-500">
+        {{ result.algorithm }} 法
+        <span class="text-gray-600 mx-1">|</span>
+        匹配<span class="text-green-400">+{{ result.scoring.match }}</span>
+        <span class="text-gray-600">/</span>
+        错配<span class="text-red-400">{{ result.scoring.mismatch }}</span>
+        <span class="text-gray-600">/</span>
+        缺口<span class="text-yellow-400">{{ result.scoring.gap }}</span>
+      </span>
+      <span v-else class="text-xs text-gray-500">Neighbor-Joining 法</span>
     </div>
     <div class="p-4 flex justify-center">
       <canvas
@@ -150,6 +161,17 @@ watch(() => props.tree, () => {
       <div v-else class="flex items-center justify-center w-full h-64 text-gray-600 text-sm">
         请先加载序列并构建进化树
       </div>
+    </div>
+    <!-- Tree Construction Basis -->
+    <div v-if="result" class="px-4 py-2 bg-gray-850 border-t border-gray-700 text-xs text-gray-400" style="background-color: #1a2234;">
+      <p>
+        <strong class="text-gray-300">构建依据：</strong>
+        使用 {{ result.algorithm }} 算法构建。
+        距离矩阵基于 Needleman-Wunsch 全局比对计算，得分规则为：
+        匹配 +{{ result.scoring.match }}，错配 {{ result.scoring.mismatch }}，缺口 {{ result.scoring.gap }}。
+        进化距离 = 1 - 序列一致性（%）。
+        分支长度表示序列间的进化距离。
+      </p>
     </div>
   </div>
 </template>
