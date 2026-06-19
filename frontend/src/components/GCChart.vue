@@ -53,7 +53,7 @@ function drawChart() {
   }
 
   // X-axis
-  const positions = props.data.map(d => d.position);
+  const positions = props.data.map((d: GCContent) => d.position);
   const minPos = Math.min(...positions);
   const maxPos = Math.max(...positions);
   const posRange = maxPos - minPos || 1;

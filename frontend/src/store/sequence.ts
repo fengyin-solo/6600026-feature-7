@@ -59,7 +59,7 @@ export const useSequenceStore = defineStore('sequence', () => {
   }
 
   function removeSequence(id: string) {
-    sequences.value = sequences.value.filter(s => s.id !== id);
+    sequences.value = sequences.value.filter((s: Sequence) => s.id !== id);
   }
 
   function setScoring(algorithm: 'nw' | 'sw', config: Partial<ScoringConfig>) {
@@ -79,10 +79,11 @@ export const useSequenceStore = defineStore('sequence', () => {
   }
 
   function runAlignment(seq1Id: string, seq2Id: string, algorithm: 'nw' | 'sw') {
-    const s1 = sequences.value.find(s => s.id === seq1Id);
-    const s2 = sequences.value.find(s => s.id === seq2Id);
+    const s1 = sequences.value.find((s: Sequence) => s.id === seq1Id);
+    const s2 = sequences.value.find((s: Sequence) => s.id === seq2Id);
 
     if (!s1 || !s2) return;
+    if (s1.data.length === 0 || s2.data.length === 0) return;
 
     currentAlgorithm.value = algorithm;
     const scoring = algorithm === 'nw' ? scoringNw.value : scoringSw.value;
@@ -103,24 +104,53 @@ export const useSequenceStore = defineStore('sequence', () => {
     selectedSeq2.value = MOCK_SEQUENCES[1].id;
   }
 
-  function buildTree() {
-    if (sequences.value.length < 2) return;
+  function buildTree(): { success: boolean; error?: string } {
+    if (sequences.value.length < 2) {
+      return { success: false, error: '至少需要2条序列才能构建进化树' };
+    }
 
-    const seqData = sequences.value.map(s => ({ name: s.name, data: s.data }));
+    const validSeqs = sequences.value.filter((s: Sequence) => s.data.length > 0);
+    if (validSeqs.length < 2) {
+      return { success: false, error: '有效序列不足，请确保序列数据不为空' };
+    }
+
+    const minLength = Math.min(...validSeqs.map((s: Sequence) => s.data.length));
+    if (minLength < 10) {
+      return { success: false, error: '序列长度过短（至少需要10个碱基），无法可靠构建进化树' };
+    }
+
+    const nameSet = new Set(validSeqs.map((s: Sequence) => s.name));
+    if (nameSet.size !== validSeqs.length) {
+      return { success: false, error: '存在重复的序列名称，请修改后重试' };
+    }
+
+    if (scoringNw.value.match <= 0) {
+      return { success: false, error: '匹配得分必须大于0，请调整得分规则' };
+    }
+    if (scoringNw.value.mismatch >= 0) {
+      return { success: false, error: '错配罚分必须小于0，请调整得分规则' };
+    }
+    if (scoringNw.value.gap >= 0) {
+      return { success: false, error: '缺口罚分必须小于0，请调整得分规则' };
+    }
+
+    const seqData = validSeqs.map((s: Sequence) => ({ name: s.name, data: s.data }));
     const scoring = scoringNw.value;
     const distMatrix = calculateDistanceMatrix(seqData, scoring);
-    const names = sequences.value.map(s => s.name);
+    const names = validSeqs.map((s: Sequence) => s.name);
     const tree = buildNJTree(distMatrix, names);
     phyloTreeResult.value = {
       tree,
       algorithm: 'Neighbor-Joining',
       scoring: { ...scoring }
     };
+    return { success: true };
   }
 
   function analyzeGC(seqId: string, windowSize: number) {
-    const seq = sequences.value.find(s => s.id === seqId);
+    const seq = sequences.value.find((s: Sequence) => s.id === seqId);
     if (!seq) return;
+    if (seq.data.length < windowSize) return;
     gcData.value = calculateGCContent(seq.data, windowSize);
   }
 

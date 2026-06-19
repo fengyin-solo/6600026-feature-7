@@ -35,13 +35,16 @@ function handleAnalyzeGC() {
 
 function handleBuildTree() {
   if (store.sequences.length < 2) {
-    alert('至少需要2条序列');
+    alert('至少需要2条序列才能构建进化树');
     return;
   }
   isBuildingTree.value = true;
   setTimeout(() => {
-    store.buildTree();
+    const result = store.buildTree();
     isBuildingTree.value = false;
+    if (!result.success && result.error) {
+      alert(result.error);
+    }
   }, 100);
 }
 

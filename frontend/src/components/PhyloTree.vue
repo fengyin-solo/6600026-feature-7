@@ -22,7 +22,8 @@ function getMaxDepth(node: PhyloNode, current = 0): number {
 
 function drawTree() {
   const canvas = canvasRef.value;
-  if (!canvas || !props.tree) return;
+  const currentTree = tree.value;
+  if (!canvas || !currentTree) return;
 
   const width = 500;
   const height = 400;
@@ -36,8 +37,8 @@ function drawTree() {
   ctx.fillStyle = '#111827';
   ctx.fillRect(0, 0, width, height);
 
-  const totalLeaves = countLeaves(props.tree);
-  const maxDepth = getMaxDepth(props.tree) || 1;
+  const totalLeaves = countLeaves(currentTree);
+  const maxDepth = getMaxDepth(currentTree) || 1;
 
   const leftMargin = 30;
   const rightMargin = 140;
@@ -117,22 +118,27 @@ function drawTree() {
   }
 
   // Start drawing from root
-  drawNode(props.tree, leftMargin, topMargin);
+  drawNode(currentTree, leftMargin, topMargin);
 
   // Title
+  const algoName = props.result?.algorithm || 'Neighbor-Joining';
   ctx.fillStyle = '#9ca3af';
   ctx.font = 'bold 12px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('进化树 (Neighbor-Joining)', width / 2, 18);
+  ctx.fillText(`进化树 (${algoName})`, width / 2, 18);
 }
 
 onMounted(() => {
   drawTree();
 });
 
-watch(() => props.tree, () => {
-  nextTick(() => drawTree());
-}, { deep: true });
+watch(
+  () => props.result,
+  () => {
+    nextTick(() => drawTree());
+  },
+  { deep: true }
+);
 </script>
 
 <template>
